@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Царство Капибар — Тронный Зал</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Cinzel+Decorative:wght@700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html { width: 100%; height: 100%; overflow: hidden; font-family: 'Cormorant Garamond', serif; background-color: #000; user-select: none; }
+    
+    #start-overlay { 
+        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; 
+        background: radial-gradient(circle, #1a0f00 0%, #000 100%); z-index: 10000; display: flex; 
+        justify-content: center; align-items: center; transition: opacity 0.8s ease;
+    }
+
+    #game-container { 
+      position: relative; width: 100vw; height: 100vh; 
+      background: #110c07 url('./throne.jpg') center/cover no-repeat; 
+      transition: background-image 0.8s ease-in-out, filter 0.5s ease;
+      animation: fadeIn 1.2s ease-out forwards;
+    }
+
+    @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+
+    .shake { animation: shakeAnim 0.3s ease-in-out; }
+    @keyframes shakeAnim { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-15px); } 40%, 80% { transform: translateX(15px); } }
+
+    .disco-mode { animation: discoSmooth 2.5s infinite alternate ease-in-out !important; }
+    @keyframes discoSmooth {
+      0% { filter: hue-rotate(0deg) brightness(1.15) contrast(1.1); }
+      33% { filter: hue-rotate(110deg) brightness(1.2) contrast(1.15); }
+      66% { filter: hue-rotate(220deg) brightness(1.15) contrast(1.1); }
+      100% { filter: hue-rotate(330deg) brightness(1.2) contrast(1.15); }
+    }
+
+    #vignette-glow { 
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; 
+        box-shadow: inset 0 0 150px 40px rgba(0, 0, 0, 0.85), inset 0 0 90px 15px rgba(212, 175, 55, 0.25); 
+    }
+
+    /* КОРОЛЬ СЛЕВА */
+    #capybara-container-left {
+        position: absolute; bottom: -20px; left: -10px; height: 85vh; width: 40vw; z-index: 3; pointer-events: none;
+        display: flex; align-items: flex-end; justify-content: flex-start;
+        transition: all 0.35s ease-in-out;
+    }
+    #capybara-left { max-height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(15px 10px 25px rgba(0,0,0,0.9)); transition: transform 0.3s ease; }
+
+    /* СОВЕТНИК СПРАВА */
+    #capybara-container-right {
+        position: absolute; bottom: -20px; right: -10px; height: 85vh; width: 40vw; z-index: 3; pointer-events: none;
+        display: flex; align-items: flex-end; justify-content: flex-end;
+        transition: all 0.35s ease-in-out;
+    }
+    #capybara-right { max-height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(-15px 10px 25px rgba(0,0,0,0.9)); transition: transform 0.3s ease; }
+
+    .char-active { 
+        opacity: 1 !important; 
+        transform: translateY(0) scale(1.05) !important; 
+        filter: brightness(1.15) contrast(1.05) !important; 
+        z-index: 5 !important;
+    }
+    .char-inactive { 
+        opacity: 0.85 !important; 
+        transform: translateY(15px) scale(0.95) !important; 
+        filter: brightness(0.45) contrast(0.9) !important; 
+        z-index: 3 !important;
+    }
+    .char-hidden { opacity: 0 !important; transform: translateY(120px) !important; pointer-events: none !important; }
+
+    /* ДИАЛОГОВОЕ ОКНО */
+    #dialogue-container { 
+        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); 
+        width: 65vw; max-width: 850px; min-height: 250px; z-index: 100; 
+        display: flex; flex-direction: column; justify-content: space-between; align-items: center; 
+        padding: 25px 35px 20px 35px; cursor: pointer;
+    }
+.dialogue-bg { 
+        position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
+        background: linear-gradient(180deg, rgba(12, 8, 4, 0.97) 0%, rgba(24, 15, 6, 0.99) 100%);
+        border: 2px solid #d4af37; border-radius: 10px; 
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.95), inset 0 0 35px rgba(212, 175, 55, 0.2); 
+        z-index: -1; 
+    }
+
+    .speaker-box {
+        position: absolute; top: -22px; left: 40px;
+        background: linear-gradient(180deg, #2b1907 0%, #0d0702 100%);
+        border: 2px solid #d4af37; border-radius: 5px; padding: 4px 22px;
+        font-family: 'Cinzel Decorative', serif; font-size: 1.05rem; color: #ffe89c;
+        letter-spacing: 2px; text-transform: uppercase;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.9); transition: all 0.3s ease;
+    }
+
+    #dialogue-text { 
+        font-size: 1.55rem; line-height: 1.45; font-weight: 700; color: #fff3d6; 
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 1); text-align: center; width: 100%;
+        margin-top: 15px; margin-bottom: 10px; font-style: italic;
+    }
+
+    #click-prompt {
+        font-size: 0.9rem; color: #d4af37; opacity: 0;
+        transition: opacity 0.3s ease; margin-bottom: 5px; letter-spacing: 1.5px; font-weight: 600;
+    }
+
+    .buttons-wrapper { 
+        display: flex; flex-direction: column; gap: 8px; justify-content: center; align-items: center; 
+        width: 100%; z-index: 120; min-height: 40px; margin-top: 5px;
+    }
+    
+    .btn { 
+        padding: 10px 20px; font-size: 1.15rem; font-weight: 700; font-family: 'Cormorant Garamond', serif;
+        color: #fff8d6; border: 1.5px solid #d4af37; border-radius: 5px; cursor: pointer; 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.8); transition: all 0.2s ease;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.9); background: linear-gradient(180deg, #4d380e 0%, #241a04 100%); 
+        width: 100%; text-align: center;
+    }
+    .btn:hover { 
+        background: linear-gradient(180deg, #7a5a17 0%, #423005 100%); border-color: #ffffff;
+        color: #ffffff; box-shadow: 0 0 20px rgba(212, 175, 55, 0.5); transform: translateY(-1px);
+    }
+    .btn-secondary {
+        background: linear-gradient(180deg, #2e241c 0%, #17120e 100%);
+        border-color: #8c7556; color: #d4c2ab;
+    }
+    .btn-secondary:hover {
+        background: linear-gradient(180deg, #47382c 0%, #241c17 100%);
+        border-color: #e3caa8; color: #ffffff;
+    }
+/* КОНЕЦ ЧАСТИ 1 ИЗ 4 */
+
+#easter-egg-orb {
+      display: none; position: absolute; top: 10%; right: 10%; z-index: 45;
+      font-size: 2.5rem; cursor: pointer; opacity: 0.85;
+      transition: transform 0.3s, opacity 0.3s;
+      filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.9));
+      user-select: none;
+    }
+    #easter-egg-orb:hover { transform: scale(1.3) rotate(20deg); opacity: 1; }
+
+    .dancing-capybara {
+      position: absolute; height: 30vh; z-index: 40; pointer-events: none;
+      filter: drop-shadow(0 8px 15px rgba(0,0,0,0.6));
+      animation: capyJump 0.45s infinite alternate ease-in-out;
+      transition: left 1.2s ease-in-out, bottom 1.2s ease-in-out;
+    }
+
+    @keyframes capyJump {
+      0% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+      50% { transform: translateY(-90px) scale(0.92, 1.08) rotate(5deg); }
+      100% { transform: translateY(-15px) scale(1.05, 0.95) rotate(-4deg); }
+    }
+
+    #minigame-area {
+      display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+      z-index: 50; overflow: hidden;
+    }
+    .falling-item { position: absolute; font-size: 3.5rem; user-select: none; cursor: pointer; animation: fallDown linear forwards; }
+    @keyframes fallDown { 0% { top: -80px; } 100% { top: 105vh; } }
+    
+    #score-board {
+      position: absolute; top: 25px; left: 25px; font-size: 1.4rem; color: #ffe89c; font-weight: bold;
+      font-family: 'Cinzel Decorative', serif; background: linear-gradient(180deg, rgba(43,25,7,0.9) 0%, rgba(13,7,2,0.9) 100%);
+      padding: 12px 25px; border-radius: 8px; z-index: 60; display: none;
+      border: 2px solid #d4af37; box-shadow: 0 4px 15px rgba(0,0,0,0.9);
+    }
+
+    /* МИНИ-ИГРА "ПОГРЕБ" (БОЧКИ УВЕЛИЧЕНЫ И ОПУЩЕНЫ НА ПОЛ) */
+    #cellar-game-zone {
+      display: none; position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%);
+      width: 90vw; max-width: 1100px; height: 380px; z-index: 65;
+      justify-content: space-around; align-items: flex-end; padding-bottom: 20px;
+    }
+
+    .barrel-wrapper {
+      position: relative; width: 200px; height: 270px; cursor: pointer;
+      display: flex; justify-content: center; align-items: center;
+      transition: transform 0.2s, filter 0.2s;
+    }
+    .barrel-wrapper:hover { transform: scale(1.06); }
+    
+    .barrel-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 20px rgba(0,0,0,0.9)); }
+    
+    .barrel-icon {
+      position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 3.2rem; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.8));
+    }
+
+    /* ЯРКАЯ ПОДСВЕТКА БОЧКИ */
+    .barrel-active {
+      transform: scale(1.18) translateY(-10px) !important;
+      filter: brightness(1.7) drop-shadow(0 0 35px #ffd700) !important;
+    }
+
+    /* ЗОНА СОКРОВИЩНИЦЫ */
+    #treasure-zone { 
+      display: none; position: absolute; 
+      top: 52%; left: 25%; width: 50%; height: 46%; 
+      z-index: 55; 
+    }
+    .paper-trash { 
+      position: absolute; width: 170px; cursor: pointer; z-index: 56; 
+      transition: transform 0.2s; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.85)); 
+    }
+    .paper-trash:hover { transform: scale(1.12) rotate(6deg); }
+    
+    #secret-scroll { 
+      display: none; position: absolute; width: 130px; cursor: pointer; z-index: 57; 
+      filter: drop-shadow(0 0 25px rgba(212,175,55,0.95)); transition: transform 0.3s; 
+    }
+    #secret-scroll:hover { transform: scale(1.2); }
+    
+    #scroll-overlay { 
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+      background: rgba(0,0,0,0.92); z-index: 200; justify-content: center; align-items: center; flex-direction: column;
+      cursor: pointer;
+    }
+    #scroll-content { max-width: 80vw; max-height: 85vh; border: 3px solid #d4af37; border-radius: 10px; box-shadow: 0 0 50px rgba(212,175,55,0.4); pointer-events: none; }
+#fade-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; opacity: 0; pointer-events: none; transition: opacity 2s ease; z-index: 10000; }
+    #fade-overlay.active { opacity: 1; pointer-events: all; }
+  </style>
+</head>
+<body>
+
+  <audio id="bg-music" loop><source src="./music.mp3" type="audio/mpeg"></audio>
+  <audio id="door-sound"><source src="./door.mp3" type="audio/mpeg"></audio>
+  <audio id="step-sound"><source src="./steps.mp3" type="audio/mpeg"></audio>
+
+  <div id="start-overlay">
+      <button class="btn" id="btn-start" onclick="enterGame()" style="width: auto; padding: 15px 40px; font-size: 1.3rem;">Войти в Тронный Зал</button>
+  </div>
+
+  <div id="game-container">
+    <div id="vignette-glow"></div>
+    <div id="score-board">ПРИПАСЫ: <span id="score">0</span> / 15</div>
+
+    <div id="easter-egg-orb" title="Древний артефакт празднеств..." onclick="toggleDiscoMode()">🔮</div>
+    <div id="disco-capybaras-container"></div>
+    
+    <div id="treasure-zone"></div>
+
+    <!-- ИНТЕРАКТИВНЫЕ БОЧКИ В ПОГРЕБЕ -->
+    <div id="cellar-game-zone">
+      <div class="barrel-wrapper" onclick="handleBarrelClick(0)">
+        <img src="./barrel.png" class="barrel-img" alt="Бочка">
+        <span class="barrel-icon">🍉</span>
+      </div>
+      <div class="barrel-wrapper" onclick="handleBarrelClick(1)">
+        <img src="./barrel.png" class="barrel-img" alt="Бочка">
+        <span class="barrel-icon">🍊</span>
+      </div>
+      <div class="barrel-wrapper" onclick="handleBarrelClick(2)">
+        <img src="./barrel.png" class="barrel-img" alt="Бочка">
+        <span class="barrel-icon">🍈</span>
+      </div>
+      <div class="barrel-wrapper" onclick="handleBarrelClick(3)">
+        <img src="./barrel.png" class="barrel-img" alt="Бочка">
+        <span class="barrel-icon">🍇</span>
+      </div>
+    </div>
+
+    <!-- ЛЕВАЯ СТОРОНА: КОРОЛЬ -->
+    <div id="capybara-container-left" class="char-active">
+      <img id="capybara-left" src="./capy_king.png" alt="Король Капибара">
+    </div>
+
+    <!-- ПРАВАЯ СТОРОНА: СОВЕТНИК / ХРАНИТЕЛЬ -->
+    <div id="capybara-container-right" class="char-inactive">
+      <img id="capybara-right" src="./capy1.png" alt="Советник">
+    </div>
+
+    <div id="dialogue-container" onclick="handleDialogueClick()">
+      <div class="dialogue-bg"></div>
+      <div class="speaker-box" id="speaker-name">Король</div>
+      
+      <div id="dialogue-text">...</div>
+      <div id="click-prompt">✦ Нажмите, чтобы продолжить ✦</div>
+      
+      <div class="buttons-wrapper" id="choices-box" onclick="event.stopPropagation()"></div>
+    </div>
+  </div>
+
+  <div id="minigame-area"></div>
+  
+  <div id="scroll-overlay" onclick="closeScroll()">
+    <img id="scroll-content" src="./list_text.png" alt="Древний указ">
+  </div>
+  
+  <div id="fade-overlay"></div>
+<!-- КОНЕЦ ЧАСТИ 2 ИЗ 4 -->
+
+<script>
+    var music = document.getElementById('bg-music');
+    var doorSound = document.getElementById('door-sound');
+    var stepSound = document.getElementById('step-sound');
+    var gameContainer = document.getElementById('game-container');
+    var dialogueContainer = document.getElementById('dialogue-container');
+    var dialogueText = document.getElementById('dialogue-text');
+    var clickPrompt = document.getElementById('click-prompt');
+    var speakerName = document.getElementById('speaker-name');
+    
+    var capyLeftContainer = document.getElementById('capybara-container-left');
+    var capyRightContainer = document.getElementById('capybara-container-right');
+    var capyLeftImg = document.getElementById('capybara-left');
+    var capyRightImg = document.getElementById('capybara-right');
+    
+    var choicesBox = document.getElementById('choices-box');
+    var minigameArea = document.getElementById('minigame-area');
+    var scoreBoard = document.getElementById('score-board');
+    var scoreSpan = document.getElementById('score');
+    var easterEggOrb = document.getElementById('easter-egg-orb');
+    var discoContainer = document.getElementById('disco-capybaras-container');
+    var treasureZone = document.getElementById('treasure-zone');
+    var cellarZone = document.getElementById('cellar-game-zone');
+    var scrollOverlay = document.getElementById('scroll-overlay');
+    var fadeOverlay = document.getElementById('fade-overlay');
+
+    var currentVoice = null;
+    var currentSequence = [];
+    var seqIndex = 0;
+    var isTyping = false;
+    var onSequenceEnd = null;
+
+    var papersCleared = 0;
+    var score = 0;
+    var isGameRunning = false;
+    var isDiscoActive = false;
+    var spawnInterval, discoMoveInterval;
+
+    /* ПЕРЕМЕННЫЕ ДЛЯ ИГРЫ В ПОГРЕБЕ */
+    var cellarRound = 1;
+    var simonSequence = [];
+    var playerSequence = [];
+    var isShowingSequence = false;
+
+    /* ФУНКЦИЯ ШАГОВ (ОБРЕЗАЕТ ЗВУК ДО 0.8 СЕКУНДЫ) */
+    function playSteps() {
+      if (stepSound) {
+        stepSound.currentTime = 0;
+        stepSound.play().catch(function(e){});
+        setTimeout(function() {
+          stepSound.pause();
+        }, 800);
+      }
+    }
+
+    function playVoice(filename) {
+      if (currentVoice) {
+        currentVoice.pause();
+        currentVoice.currentTime = 0;
+      }
+      if (filename) {
+        currentVoice = new Audio('./' + filename);
+        currentVoice.play().catch(function(e){});
+      }
+    }
+
+    function enterGame() {
+      playSteps();
+      if (music) {
+        music.volume = 0.2;
+        music.play().catch(function(e){});
+      }
+      document.getElementById('start-overlay').style.opacity = '0';
+      setTimeout(function() {
+        document.getElementById('start-overlay').style.display = 'none';
+        resetToMainMenu();
+      }, 800);
+    }
+
+    function updateSpeakerHighlight(speaker) {
+      speakerName.innerText = speaker;
+      capyRightContainer.classList.remove('char-hidden');
+      if (speaker === "Король" || speaker === "Вы") {
+        capyLeftContainer.className = "char-active";
+        capyRightContainer.className = "char-inactive";
+      } else {
+        capyLeftContainer.className = "char-inactive";
+        capyRightContainer.className = "char-active";
+      }
+    }
+
+    function startSequence(speaker, items, callback) {
+      dialogueContainer.style.display = 'flex';
+      currentSequence = items;
+      seqIndex = 0;
+      onSequenceEnd = callback;
+      choicesBox.innerHTML = "";
+      nextLine();
+    }
+
+    function nextLine() {
+      clickPrompt.style.opacity = '0';
+      if (seqIndex < currentSequence.length) {
+        var item = currentSequence[seqIndex];
+        seqIndex++;
+        
+        var currentSpeaker = item.speaker || "Советник";
+        updateSpeakerHighlight(currentSpeaker);
+if (item.sprite) {
+          capyRightImg.src = './' + item.sprite;
+        }
+        playVoice(item.voice);
+        typeText(item.text, function() {
+          clickPrompt.style.opacity = '1';
+        });
+      } else if (onSequenceEnd) {
+        onSequenceEnd();
+      }
+    }
+
+    function handleDialogueClick() {
+      if (isTyping) return;
+      if (seqIndex <= currentSequence.length && currentSequence.length > 0) {
+        nextLine();
+      }
+    }
+
+    function typeText(text, callback) {
+      isTyping = true;
+      dialogueText.innerHTML = "";
+      let i = 0;
+      var timer = setInterval(function() {
+        if (i < text.length) {
+          dialogueText.innerHTML += text.charAt(i);
+          i++;
+        } else {
+          clearInterval(timer);
+          isTyping = false;
+          if (callback) callback();
+        }
+      }, 25);
+    }
+
+    /* МЕНЮ И ДИАЛОГ ВСТРЕЧИ */
+    function resetToMainMenu() {
+      stopMinigame(); 
+      stopDiscoMode();
+      treasureZone.style.display = 'none';
+      cellarZone.style.display = 'none';
+      treasureZone.innerHTML = '';
+      easterEggOrb.style.display = 'none';
+      capyRightImg.src = './capy1.png';
+      capyRightContainer.classList.remove('char-hidden');
+      gameContainer.style.backgroundImage = "url('./throne.jpg')";
+      
+      startSequence("Король", [
+        { speaker: "Король", text: "Советник, замок погрузился в тишину. Доложи мне обстановку.", voice: "king_part2_intro1.mp3" },
+        { speaker: "Советник", text: "Ваше Величество! Народ ждет ваших указов, а залы хранят древние тайны. С чего изволите начать?", voice: "advisor_part2_intro2.mp3", sprite: "capy1.png" }
+      ], function() {
+        showMainMenuChoices();
+      });
+    }
+
+    function showMainMenuChoices() {
+      clickPrompt.style.opacity = '0';
+      choicesBox.innerHTML = 
+        '<button class="btn" onclick="openQuestionsMenu()">💬 Задать вопросы Советнику</button>' +
+        '<button class="btn" onclick="chooseOption(\'throne\')">🏛 Взойти на Трон</button>' +
+        '<button class="btn" onclick="chooseOption(\'game\')">🍷 Осмотреть Трапезную</button>' +
+        '<button class="btn" onclick="chooseOption(\'gifts\')">🗝 Спуститься в Сокровищницу</button>';
+    }
+
+    /* ВЕТКА ВОПРОСОВ И ОТВЕТОВ С КОРОЛЕМ */
+    function openQuestionsMenu() {
+      playSteps();
+      startSequence("Король", [
+        { speaker: "Король", text: "У меня есть пару вопросов по поводу состояния дел в королевстве.", voice: "king_ask_q.mp3" },
+        { speaker: "Советник", text: "Слушаю вас во все уши, Ваше Величество. О чём желаете узнать?", voice: "advisor_answer_q.mp3", sprite: "capy1.png" }
+      ], function() {
+        showQuestionsList();
+      });
+    }
+
+    function showQuestionsList() {
+      clickPrompt.style.opacity = '0';
+      choicesBox.innerHTML = 
+        '<button class="btn" onclick="askQuestion(1)">💰 Что слышно о состоянии казны?</button>' +
+        '<button class="btn" onclick="askQuestion(2)">🛡 Спокойно ли на дальних рубежах?</button>' +
+        '<button class="btn" onclick="askQuestion(3)">📜 Каковы слухи среди вельмож?</button>' +
+        '<button class="btn btn-secondary" onclick="showMainMenuChoices()">◀ Завершить расспрос</button>';
+    }
+
+    function askQuestion(qId) {
+      playSteps();
+      if (qId === 1) {
+        startSequence("Король", [
+          { speaker: "Король", text: "Казначей не скрывает ли от нас часть золота?", voice: "king_q1.mp3" },
+          { speaker: "Советник", text: "Казна цела, Сир! Однако расходы на празднества и армию растут. Нам нужно беречь ресурсы.", voice: "advisor_a1.mp3", sprite: "capy2.png" }
+        ], function() { showQuestionsList(); });
+      } else if (qId === 2) {
+        startSequence("Король", [
+          { speaker: "Король", text: "Границы защищены? Соседние кланы не готовят вероломных набегов?", voice: "king_q2.mp3" },
+{ speaker: "Советник", text: "Стража бдит день и ночь. Пограничные капибары верны вам, но требуют больше припасов!", voice: "advisor_a2.mp3", sprite: "capy4.png" }
+        ], function() { showQuestionsList(); });
+      } else if (qId === 3) {
+        startSequence("Король", [
+          { speaker: "Король", text: "О чём шепчутся за моей спиной в этих мрачных коридорах?", voice: "king_q3.mp3" },
+          { speaker: "Советник", text: "Только о вашем величии, Мой Король! Ну... и о том, когда откроются погреба с арбузами.", voice: "advisor_a3.mp3", sprite: "capy3.png" }
+        ], function() { showQuestionsList(); });
+      }
+    }
+
+    /* ВЫБОР ЛОКАЦИЙ И ПЕРЕХОДЫ */
+    function chooseOption(option) {
+      playSteps();
+      stopMinigame(); 
+      stopDiscoMode();
+      treasureZone.style.display = 'none';
+      cellarZone.style.display = 'none';
+      capyRightContainer.classList.remove('char-hidden');
+      
+      if (option === 'throne') {
+        startSequence("Король", [
+          { speaker: "Король", text: "Пора решать судьбы подданных. Открывайте двери Тронного Зала.", voice: "king_to_throne.mp3" },
+          { speaker: "Советник", text: "Да пребудет с вами мудрость, Ваше Величество!", voice: "advisor_to_throne.mp3", sprite: "capy1.png" }
+        ], function() {
+          if (doorSound) doorSound.play().catch(function(e){});
+          fadeOverlay.classList.add('active');
+          var fade = setInterval(function() {
+            if (music.volume > 0.05) music.volume -= 0.05;
+            else { clearInterval(fade); music.pause(); }
+          }, 150);
+          
+          setTimeout(function() { window.location.href = 'throne_final.html'; }, 2000);
+        });
+      } 
+      else if (option === 'gifts') {
+        startSequence("Король", [
+          { speaker: "Король", text: "Спустимся в Сокровищницу. Говорят, среди мусора спрятан древний указ.", voice: "king_to_treasury.mp3" }
+        ], function() {
+          easterEggOrb.style.display = 'none';
+          gameContainer.style.backgroundImage = "url('./treasure.jpg')";
+          
+          startSequence("Советник", [
+            { speaker: "Советник", text: "Здесь полно старых бумаги и старого хлама! Расчистите завал — 15 свёртков, и свиток ваш!", voice: "advisor_treasury.mp3", sprite: "capy2.png" }
+          ], function() {
+            dialogueContainer.style.display = 'none';
+            startTreasury();
+          });
+        });
+      } 
+      else if (option === 'game') {
+        startSequence("Король", [
+          { speaker: "Король", text: "Посмотрим, как идут приготовления к пиру в Трапезной.", voice: "king_to_banquet.mp3" }
+        ], function() {
+          easterEggOrb.style.display = 'block';
+          gameContainer.style.backgroundImage = "url('./banquet.jpg')";
+          
+          startSequence("Советник", [
+            { speaker: "Советник", text: "Приветствуем Короля! Проявите королевскую ловкость — соберите 15 сочных фруктов!", voice: "advisor_banquet.mp3", sprite: "capy3.png" }
+          ], function() {
+            clickPrompt.style.opacity = '0';
+            choicesBox.innerHTML = 
+              '<button class="btn" onclick="startMinigame()">🍉 Начать заготовку припасов</button>' +
+              '<button class="btn btn-secondary" onclick="resetToMainMenu()">◀ Назад в Главный Зал</button>';
+          });
+        });
+      }
+    }
+<!-- КОНЕЦ ЧАСТИ 3 ИЗ 4 -->
+
+/* --- ЭТАП 1: ФРУКТЫ --- */
+    function startMinigame() {
+      playSteps();
+      choicesBox.innerHTML = '';
+      dialogueContainer.style.display = 'none';
+      isGameRunning = true; 
+      score = 0; 
+      scoreSpan.textContent = score;
+      scoreBoard.style.display = 'block'; 
+      minigameArea.style.display = 'block'; 
+      minigameArea.innerHTML = '';
+      spawnInterval = setInterval(spawnFruit, 500);
+    }
+
+    function stopMinigame() {
+      isGameRunning = false; 
+      clearInterval(spawnInterval);
+      minigameArea.style.display = 'none'; 
+      scoreBoard.style.display = 'none'; 
+      minigameArea.innerHTML = '';
+    }
+
+    function spawnFruit() {
+      if (!isGameRunning) return;
+      var fruit = document.createElement('div');
+      fruit.className = 'falling-item';
+      var rand = Math.random(); 
+      var type = 'watermelon';
+      
+      if (rand < 0.4) { fruit.textContent = '🍉'; type = 'watermelon'; } 
+      else if (rand < 0.65) { fruit.textContent = '🍊'; type = 'orange'; } 
+      else if (rand < 0.8) { fruit.textContent = '🍈'; type = 'melon'; }
+      else if (rand < 0.9) { fruit.textContent = '🍇'; type = 'grapes'; }
+      else { fruit.textContent = '🌶️'; type = 'pepper'; }
+      
+      var x = Math.random() * (window.innerWidth - 100);
+      fruit.style.left = Math.max(20, x) + 'px';
+      
+      var speed = (type === 'grapes') ? 1.5 : (2 + Math.random() * 1.5);
+      fruit.style.animationDuration = speed + 's';
+      
+      fruit.onclick = function(e) {
+        e.stopPropagation(); 
+        if (!isGameRunning) return;
+        
+        if (type === 'watermelon') score += 1; 
+        else if (type === 'orange') score += 2;
+        else if (type === 'melon') score += 3;
+        else if (type === 'grapes') score += 4;
+        else { 
+          score = Math.max(0, score - 2); 
+          gameContainer.classList.add('shake'); 
+          setTimeout(function() { gameContainer.classList.remove('shake'); }, 300); 
+        }
+        
+        scoreSpan.textContent = score; 
+        fruit.remove(); 
+        if (score >= 15) endMinigame();
+      };
+      
+      fruit.addEventListener('animationend', function() { fruit.remove(); });
+      minigameArea.appendChild(fruit);
+    }
+
+    function endMinigame() {
+      stopMinigame();
+      startSequence("Советник", [
+        { speaker: "Советник", text: "Славный сбор! Столы лопаются от изобилия! Но лучшие запасы скрыты внизу...", voice: "advisor_banquet_win.mp3", sprite: "capy3.png" },
+        { speaker: "Король", text: "Тогда не будем медлить. Проверим Винный Погреб лично.", voice: "king_to_cellar.mp3" }
+      ], function() {
+        clickPrompt.style.opacity = '0';
+        choicesBox.innerHTML = 
+          '<button class="btn" onclick="goToCellar()">🍷 Спуститься в Винный Погреб</button>' +
+          '<button class="btn btn-secondary" onclick="resetToMainMenu()">◀ Вернуться в Зал</button>';
+      });
+    }
+
+    /* --- ЭТАП 2: ВИННЫЙ ПОГРЕБ (ПАМЯТЬ) --- */
+    function goToCellar() {
+      playSteps();
+      easterEggOrb.style.display = 'none';
+      gameContainer.style.backgroundImage = "url('./cellar.jpg')";
+      cellarRound = 1;
+      
+      startSequence("Советник", [
+        { speaker: "Советник", text: "Перед нами древние бочки! Запомните последовательность, в которой они загораются, и повторите её!", voice: "advisor_cellar_start.mp3", sprite: "capy1.png" }
+      ], function() {
+        dialogueContainer.style.display = 'none';
+        capyRightContainer.classList.add('char-hidden');
+        cellarZone.style.display = 'flex';
+        startCellarRound();
+      });
+    }
+
+    function startCellarRound() {
+      playerSequence = [];
+      simonSequence = [];
+      var seqLength = cellarRound + 2;
+      
+      for (var i = 0; i < seqLength; i++) {
+        simonSequence.push(Math.floor(Math.random() * 4));
+      }
+      
+      playSimonSequence();
+    }
+/* ПОСЛЕДОВАТЕЛЬНОЕ ВСПЫХИВАНИЕ БОЧЕК С ИЗОЛИРОВАННОЙ ОБЛАСТЬЮ ВИДИМОСТИ */
+    function playSimonSequence() {
+      isShowingSequence = true;
+      var barrels = document.getElementsByClassName('barrel-wrapper');
+      let step = 0;
+      
+      var interval = setInterval(function() {
+        if (step < simonSequence.length) {
+          let barrelIndex = simonSequence[step];
+          
+          barrels[barrelIndex].classList.add('barrel-active');
+          playVoice('barrel_sound.mp3');
+          
+          setTimeout(function() {
+            barrels[barrelIndex].classList.remove('barrel-active');
+          }, 550);
+          
+          step++;
+        } else {
+          clearInterval(interval);
+          setTimeout(function() {
+            isShowingSequence = false;
+          }, 600);
+        }
+      }, 850);
+    }
+
+    function handleBarrelClick(index) {
+      if (isShowingSequence) return;
+      
+      var barrels = document.getElementsByClassName('barrel-wrapper');
+      barrels[index].classList.add('barrel-active');
+      playVoice('barrel_sound.mp3');
+      setTimeout(function() { barrels[index].classList.remove('barrel-active'); }, 250);
+      
+      playerSequence.push(index);
+      var currentIndex = playerSequence.length - 1;
+      
+      if (playerSequence[currentIndex] !== simonSequence[currentIndex]) {
+        gameContainer.classList.add('shake');
+        setTimeout(function() { gameContainer.classList.remove('shake'); }, 300);
+        
+        cellarZone.style.display = 'none';
+        capyRightContainer.classList.remove('char-hidden');
+        startSequence("Советник", [
+          { speaker: "Советник", text: "Ох, рецепт сбился! Давайте попробуем этот раунд снова!", voice: "advisor_cellar_fail.mp3", sprite: "capy4.png" }
+        ], function() {
+          dialogueContainer.style.display = 'none';
+          capyRightContainer.classList.add('char-hidden');
+          cellarZone.style.display = 'flex';
+          startCellarRound();
+        });
+        return;
+      }
+
+      if (playerSequence.length === simonSequence.length) {
+        if (cellarRound < 3) {
+          cellarRound++;
+          cellarZone.style.display = 'none';
+          capyRightContainer.classList.remove('char-hidden');
+          startSequence("Советник", [
+            { speaker: "Советник", text: "Отлично! Раунд пройден! На очереди более сложная комбинация!", voice: "advisor_cellar_next.mp3", sprite: "capy3.png" }
+          ], function() {
+            dialogueContainer.style.display = 'none';
+            capyRightContainer.classList.add('char-hidden');
+            cellarZone.style.display = 'flex';
+            startCellarRound();
+          });
+        } else {
+          cellarZone.style.display = 'none';
+          capyRightContainer.classList.remove('char-hidden');
+          startSequence("Советник", [
+            { speaker: "Советник", text: "Невероятно! Ваша память воистину королевская! Напитки проверены и готовы к пиру!", voice: "advisor_cellar_win.mp3", sprite: "capy3.png" },
+            { speaker: "Король", text: "Погреба в порядке. Пора вернуться к государственным делам.", voice: "king_cellar_done.mp3" }
+          ], function() {
+            clickPrompt.style.opacity = '0';
+            choicesBox.innerHTML = 
+              '<button class="btn" onclick="chooseOption(\'throne\')">👑 Направиться к Трону</button>' +
+              '<button class="btn btn-secondary" onclick="resetToMainMenu()">◀ Вернуться в Главный Зал</button>';
+          });
+        }
+      }
+    }
+
+    /* --- СОКРОВИЩНИЦА --- */
+    function startTreasury() {
+      treasureZone.style.display = 'block'; 
+      treasureZone.innerHTML = ''; 
+      papersCleared = 0;
+      var zoneW = treasureZone.clientWidth;
+      var zoneH = treasureZone.clientHeight;
+      
+      for (var i = 0; i < 15; i++) {
+var p = document.createElement('img'); 
+        p.src = './paper_trash.png'; 
+        p.className = 'paper-trash';
+        p.style.left = (Math.random() * (zoneW - 170)) + 'px'; 
+        p.style.top = (Math.random() * (zoneH - 170)) + 'px';
+        p.onclick = function() { 
+          this.remove(); 
+          papersCleared++; 
+          if (papersCleared === 15) {
+            document.getElementById('secret-scroll').style.display = 'block';
+            playVoice("advisor_scroll_found.mp3");
+          }
+        };
+        treasureZone.appendChild(p);
+      }
+      
+      var s = document.createElement('img'); 
+      s.src = './scroll.png'; 
+      s.id = 'secret-scroll';
+      s.style.left = (zoneW / 2 - 65) + 'px'; 
+      s.style.top = (zoneH / 2 - 65) + 'px';
+      s.onclick = function() { scrollOverlay.style.display = 'flex'; };
+      treasureZone.appendChild(s);
+    }
+
+    function closeScroll() {
+      scrollOverlay.style.display = 'none';
+      startSequence("Король", [
+        { speaker: "Король", text: "Свиток развернут... В нём содержатся великие предзнаменования.", voice: "king_scroll_read.mp3" },
+        { speaker: "Советник", text: "Теперь мы готовы ко всему, Мой Повелитель!", voice: "advisor_treasury_done.mp3", sprite: "capy5.png" }
+      ], function() {
+        clickPrompt.style.opacity = '0';
+        choicesBox.innerHTML = 
+          '<button class="btn" onclick="chooseOption(\'throne\')">👑 Направиться к Трону</button>' +
+          '<button class="btn btn-secondary" onclick="resetToMainMenu()">◀ Вернуться в Главный Зал</button>';
+      });
+    }
+
+    /* --- ДИСКО РЕЖИМ --- */
+    function toggleDiscoMode() {
+      if (isDiscoActive) {
+        stopDiscoMode();
+      } else {
+        isDiscoActive = true;
+        gameContainer.classList.add('disco-mode');
+        discoContainer.innerHTML = '';
+        
+        for (var i = 1; i <= 3; i++) {
+          var dancingCapy = document.createElement('img');
+          dancingCapy.src = './capy' + ((i % 5) + 1) + '.png';
+          dancingCapy.className = 'dancing-capybara';
+          dancingCapy.style.left = (i * 20) + 'vw';
+          dancingCapy.style.bottom = '10vh';
+          discoContainer.appendChild(dancingCapy);
+        }
+
+        discoMoveInterval = setInterval(function() {
+          var capys = discoContainer.getElementsByClassName('dancing-capybara');
+          for (var j = 0; j < capys.length; j++) {
+            capys[j].style.left = (Math.random() * 70 + 10) + 'vw';
+            capys[j].style.bottom = (Math.random() * 20 + 5) + 'vh';
+          }
+        }, 1200);
+      }
+    }
+
+    function stopDiscoMode() {
+      isDiscoActive = false; 
+      gameContainer.classList.remove('disco-mode'); 
+      clearInterval(discoMoveInterval); 
+      discoContainer.innerHTML = '';
+    }
+  </script>
+</body>
+</html>

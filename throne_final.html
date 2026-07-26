@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Царство Капибар — Праздничная Аудиенция</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Cinzel+Decorative:wght@700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html { width: 100%; height: 100%; overflow: hidden; font-family: 'Cormorant Garamond', serif; background-color: #000; user-select: none; }
+    
+    /* СТАРТОВЫЙ ЭКРАН */
+    #start-overlay { 
+        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; 
+        background: radial-gradient(circle, #1a0f00 0%, #000 100%); z-index: 10000; display: flex; 
+        justify-content: center; align-items: center; transition: opacity 0.8s ease;
+    }
+
+    /* ОСНОВНАЯ СЦЕНА */
+    #game-container { 
+        position: relative; width: 100vw; height: 100vh; 
+        background: #110c07 url('throne_final.jpg') center/cover no-repeat; 
+        transition: filter 3s ease, opacity 2s ease;
+    }
+    
+    #vignette-glow { 
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; 
+        box-shadow: inset 0 0 150px 40px rgba(0, 0, 0, 0.85), inset 0 0 90px 15px rgba(212, 175, 55, 0.25); 
+    }
+    
+    /* КОРОЛЬ (СЛЕВА) */
+    #capybara-container-left {
+        position: absolute; bottom: -20px; left: -30px; height: 85vh; width: 40vw; z-index: 3; pointer-events: none;
+        display: flex; align-items: flex-end; justify-content: flex-start;
+        opacity: 0.4; filter: brightness(0.4);
+        transition: opacity 0.4s ease, transform 0.4s ease, filter 0.4s ease;
+    }
+    #capybara-left { max-height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(15px 10px 25px rgba(0,0,0,0.9)); }
+
+    /* АКТИВНЫЙ ГОСТЬ (СПРАВА) */
+    #capybara-container-right {
+        position: absolute; bottom: -20px; right: -30px; height: 85vh; width: 40vw; z-index: 3; pointer-events: none;
+        display: flex; align-items: flex-end; justify-content: flex-end;
+        opacity: 0.4; filter: brightness(0.4);
+        transition: opacity 0.4s ease, transform 0.4s ease, filter 0.4s ease;
+    }
+    #active-guest { max-height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(-15px 10px 25px rgba(0,0,0,0.9)); }
+
+    /* ФОНОВЫЕ ГОСТИ ПОСЛЕ ПРИЕМА */
+    #guests-backstage { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    .guest-back { 
+        position: absolute; bottom: -10px; height: 45vh; z-index: 1; transition: all 0.8s ease; 
+        filter: drop-shadow(0 5px 15px rgba(0,0,0,0.8)) brightness(0.75);
+    }
+
+    /* СОСТОЯНИЯ ГОВОРЯЩИХ ПЕРСОНАЖЕЙ */
+    .char-active { opacity: 1 !important; transform: translateX(0) !important; filter: brightness(1) !important; }
+    .char-inactive { opacity: 0.4 !important; filter: brightness(0.4) !important; }
+
+    /* ДИАЛОГОВОЕ ОКНО */
+    #dialogue-container { 
+        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); 
+        width: 65vw; max-width: 850px; min-height: 250px; z-index: 10; 
+        display: flex; flex-direction: column; justify-content: space-between; align-items: center; 
+        padding: 25px 35px 20px 35px; cursor: pointer;
+    }
+
+    .dialogue-bg { 
+        position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
+        background: linear-gradient(180deg, rgba(12, 8, 4, 0.97) 0%, rgba(24, 15, 6, 0.99) 100%);
+        border: 2px solid #d4af37; border-radius: 10px; 
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.95), inset 0 0 35px rgba(212, 175, 55, 0.2); 
+        z-index: -1; 
+    }
+
+    .speaker-box {
+        position: absolute; top: -22px; left: 40px;
+        background: linear-gradient(180deg, #2b1907 0%, #0d0702 100%);
+border: 2px solid #d4af37; border-radius: 5px; padding: 4px 22px;
+        font-family: 'Cinzel Decorative', serif; font-size: 1.05rem; color: #ffe89c;
+        letter-spacing: 2px; text-transform: uppercase;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.9); transition: all 0.3s ease;
+    }
+
+    #dialogue-text { 
+        font-size: 1.55rem; line-height: 1.45; font-weight: 700; color: #fff3d6; 
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 1); text-align: center; width: 100%;
+        margin-top: 15px; margin-bottom: 10px; font-style: italic; min-height: 60px;
+    }
+
+    #click-prompt {
+        font-size: 0.9rem; color: #d4af37; opacity: 0;
+        transition: opacity 0.3s ease; margin-bottom: 5px; letter-spacing: 1.5px; font-weight: 600;
+    }
+
+    .buttons-wrapper { 
+        display: flex; flex-direction: column; gap: 8px; justify-content: center; align-items: center; 
+        width: 100%; z-index: 20; min-height: 40px; margin-top: 5px;
+    }
+    
+    .btn { 
+        padding: 10px 20px; font-size: 1.15rem; font-weight: 700; font-family: 'Cormorant Garamond', serif;
+        color: #fff8d6; border: 1.5px solid #d4af37; border-radius: 5px; cursor: pointer; 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.8); transition: all 0.2s ease;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.9); background: linear-gradient(180deg, #4d380e 0%, #241a04 100%); 
+        width: 100%;
+    }
+    .btn:hover { 
+        background: linear-gradient(180deg, #7a5a17 0%, #423005 100%); border-color: #ffffff;
+        color: #ffffff; box-shadow: 0 0 20px rgba(212, 175, 55, 0.5); transform: translateY(-1px);
+    }
+    .btn-secondary {
+        background: linear-gradient(180deg, #2e241c 0%, #17120e 100%);
+        border-color: #8c7556; color: #d4c2ab;
+    }
+    .btn-secondary:hover {
+        background: linear-gradient(180deg, #47382c 0%, #241c17 100%);
+        border-color: #e3caa8; color: #ffffff;
+    }
+
+    /* ПОП-АП ДАРА И ВОЗГЛАСЫ */
+    #gift-popup { 
+        position: absolute; top: 18%; right: 12%; color: #ffe89c; font-size: 2.2rem; font-weight: 700; 
+        font-family: 'Cinzel Decorative', serif; text-shadow: 0 0 15px #d4af37, 0 4px 20px #000; 
+        opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; z-index: 20; pointer-events: none;
+        transform: translateY(10px);
+    }
+
+    .speech-bubble { 
+        position: absolute; background: linear-gradient(180deg, rgba(20, 13, 6, 0.95) 0%, rgba(5, 3, 1, 0.98) 100%); 
+        padding: 12px 22px; border-radius: 8px; border: 1.5px solid #d4af37; 
+        z-index: 15; font-size: 1.3rem; font-weight: 700; color: #ffe89c;
+        font-family: 'Cormorant Garamond', serif; text-shadow: 0 2px 4px #000;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.9), inset 0 0 10px rgba(212, 175, 55, 0.3);
+        opacity: 0; transition: opacity 1s ease, transform 1s ease; transform: translateY(10px);
+    }
+
+    /* ТЕМНЫЙ ЗОЛОТОЙ ФИНАЛЬНЫЙ ТЕКСТ (ИСХОДНЫЙ ЦВЕТ) */
+    #final-text { 
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+        color: #d4af37; font-family: 'Cinzel Decorative', serif; font-size: 3.5rem; z-index: 100; 
+        opacity: 0; transition: opacity 2s ease; 
+        text-shadow: 0 0 20px #000, 0 0 50px #d4af37; 
+        pointer-events: none; text-align: center; line-height: 1.3;
+    }
+
+    #fade-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; opacity: 0; pointer-events: none; transition: opacity 2s ease; z-index: 10000; }
+    #fade-overlay.active { opacity: 1; pointer-events: all; }
+  </style>
+</head>
+<body>
+
+  <audio id="bg-music" loop><source src="music.mp3" type="audio/mpeg"></audio>
+
+  <!-- СТАРТОВЫЙ ЭКРАН -->
+  <div id="start-overlay">
+      <button class="btn" id="btn-start" onclick="enterGame()" style="width: auto; padding: 15px 40px; font-size: 1.3rem;">Войти на Праздничный Прием</button>
+  </div>
+<div id="game-container">
+    <div id="vignette-glow"></div>
+    <div id="guests-backstage"></div>
+    
+    <!-- КОРОЛЬ (СЛЕВА) -->
+    <div id="capybara-container-left">
+      <img id="capybara-left" src="./capy_king.png" alt="King">
+    </div>
+
+    <!-- ГОСТЬ (СПРАВА) -->
+    <div id="capybara-container-right">
+      <img id="active-guest" src="" alt="Guest">
+    </div>
+
+    <div id="gift-popup"></div>
+    
+    <!-- ДИАЛОГОВОЕ ОКНО -->
+    <div id="dialogue-container" onclick="handleDialogueClick()">
+      <div class="dialogue-bg"></div>
+      <div class="speaker-box" id="speaker-name">Подданный</div>
+      
+      <div id="dialogue-text">...</div>
+      <div id="click-prompt">✦ Нажмите, чтобы продолжить ✦</div>
+      
+      <div class="buttons-wrapper" id="choices-box" onclick="event.stopPropagation()"></div>
+    </div>
+  </div>
+
+  <div id="final-text">Тронный зал покорен.<br>Вы прекрасный король.</div>
+  <div id="fade-overlay"></div>
+
+  <script>
+    var music = document.getElementById('bg-music');
+    var dialogueText = document.getElementById('dialogue-text');
+    var clickPrompt = document.getElementById('click-prompt');
+    var capyRightBox = document.getElementById('capybara-container-right');
+    var capyLeftBox = document.getElementById('capybara-container-left');
+    var activeGuestImg = document.getElementById('active-guest');
+    var speakerName = document.getElementById('speaker-name');
+    var choicesBox = document.getElementById('choices-box');
+    var fadeOverlay = document.getElementById('fade-overlay');
+    var gameContainer = document.getElementById('game-container');
+    
+    var currentVoice = null;
+    var currentSequence = [];
+    var seqIndex = 0;
+    var isTyping = false;
+    var onSequenceEnd = null;
+    var step = 0;
+
+    // Ровно 15 файлов без повторов для финала
+    const allSprites = [
+      'фото1.png','фото2.png','фото3.png','фото4.png','фото5.png',
+      'фото6.png','фото7.png','фото8.png','фото9.png','фото10.png',
+      'фото11.png','фото12.png','фото13.png','фото14.png','фото15.png'
+    ];
+    
+    // Расширенный список 15 праздничных возгласов и соответствующие им уникальные аудиофайлы
+    const shoutsData = [
+      { text: "С ДНЕМ РОЖДЕНИЯ, ГОСПОДИН!", sound: "shout_1.mp3" },
+      { text: "ДА ЗДРАВСТВУЕТ КОРОЛЬ!", sound: "shout_2.mp3" },
+      { text: "СЛАВА И ДОЛГИЕ ЛЕТА!", sound: "shout_3.mp3" },
+      { text: "УРА ВЕЛИКОМУ КАПИБАРУ!", sound: "shout_4.mp3" },
+      { text: "ПРОЦВЕТАНИЯ ЦАРСТВУ!", sound: "shout_5.mp3" },
+      { text: "СЛАВА НАШЕМУ ВЛАДЫКЕ!", sound: "shout_6.mp3" },
+      { text: "НАШ ГЕРОЙ И ЗАЩИТНИК!", sound: "shout_7.mp3" },
+      { text: "ПРАЗДНИК В КАЖДЫЙ ДОМ!", sound: "shout_8.mp3" },
+      { text: "СИЯЙТЕ СВОЕЙ МУДРОСТЬЮ!", sound: "shout_9.mp3" },
+      { text: "ЛЮБИМ ВАС, КОРОЛЬ!", sound: "shout_10.mp3" },
+      { text: "ДОЛГИХ И МИРНЫХ ЛЕТ!", sound: "shout_11.mp3" },
+      { text: "НАШ ГОСПОДИН ЛУЧШИЙ!", sound: "shout_12.mp3" },
+      { text: "УРА-А-А-А!", sound: "shout_13.mp3" },
+      { text: "МЫ С ВАМИ НАВЕКИ!", sound: "shout_14.mp3" },
+      { text: "ДА БУДЕТ СЧАСТЬЕ В ЦАРСТВЕ!", sound: "shout_15.mp3" }
+    ];
+
+    function setSpeaker(who, customName) {
+      if (who === "guest") {
+        speakerName.innerText = customName || "Подданный";
+        capyRightBox.className = "char-active";
+        capyLeftBox.className = "char-inactive";
+      } else if (who === "king") {
+        speakerName.innerText = "Король";
+        capyLeftBox.className = "char-active";
+        capyRightBox.className = "char-inactive";
+      }
+    }
+
+    /* Функция Воспроизведения с поддержкой наложения звуков */
+    function playVoice(filename) {
+      if (currentVoice) {
+        currentVoice.pause();
+        currentVoice.currentTime = 0;
+      }
+      if (filename) {
+        currentVoice = new Audio('./' + filename);
+        currentVoice.play().catch(function(e){});
+      }
+    }
+/* Отдельная функция для криков толпы, чтобы аудио не перебивали друг друга, а накладывались */
+    function playShoutSound(filename) {
+      if (filename) {
+        var shoutAudio = new Audio('./' + filename);
+        shoutAudio.volume = 0.6;
+        shoutAudio.play().catch(function(e){});
+      }
+    }
+
+    function enterGame() {
+      if (music) {
+        music.volume = 0.2;
+        music.play().catch(function(e){});
+      }
+      document.getElementById('start-overlay').style.opacity = '0';
+      setTimeout(function() {
+        document.getElementById('start-overlay').style.display = 'none';
+        showAudienceStep();
+      }, 800);
+    }
+/* СЦЕНАРИИ 8 ГОСТЕЙ: Уникальные характеры, реакции и аудиофайлы */
+    const scripts = [
+      {
+        name: "Торговец Юга",
+        img: 'фото4.png',
+        gift: "+1 Золотой апельсин",
+        introText: "Ваше Высочество! Из жарких садов я принес вам спелый золотой апельсин, способный даровать свежесть!",
+        introVoice: "snd_g_101.mp3",
+        // Реакция 1: С величием
+        resp1_kingText: "Южные земли хранят щедрость. Твой подарок достоин королевского пира.",
+        resp1_kingVoice: "snd_k_101.mp3",
+        resp1_guestText: "Ваше величие вдохновляет караваны на новые путешествия! Спасибо, Сир!",
+        resp1_guestVoice: "snd_g_102.mp3",
+        // Реакция 2: С душевным теплом
+        resp2_kingText: "Какая радость видеть тебя после столь долгой дороги! Прими мою теплоту и отдохни в замке.",
+        resp2_kingVoice: "snd_k_102.mp3",
+        resp2_guestText: "Ваша доброта согревает лучше южного солнца, Ваше Величество!",
+        resp2_guestVoice: "snd_g_103.mp3",
+        // Реакция 3: Вопрос
+        resp3_kingText: "Скажи, торговец, не таит ли сок этого апельсина секретов южных алхимиков?",
+        resp3_kingVoice: "snd_k_103.mp3",
+        resp3_guestText: "Лишь чистое солнце и капли росы, Владыка! Никакой магии, только природа.",
+        resp3_guestVoice: "snd_g_104.mp3"
+      },
+      {
+        name: "Странник Лесов",
+        img: 'фото1.png',
+        gift: "+1 Бамбуковый посох",
+        introText: "Государь, прими сей прочный бамбуковый посох удачи прямо из древней чащи.",
+        introVoice: "snd_g_201.mp3",
+        resp1_kingText: "Этот посох займет почтенное место в королевской оружейной.",
+        resp1_kingVoice: "snd_k_201.mp3",
+        resp1_guestText: "Для меня честь вручить его лично в руки нашему великому Правителю.",
+        resp1_guestVoice: "snd_g_202.mp3",
+        resp2_kingText: "Спасибо за заботу, странник. Пусть тропы нашего царства всегда будут легки для тебя.",
+        resp2_kingVoice: "snd_k_202.mp3",
+        resp2_guestText: "С таким добрым королем любые тропы становятся безопасными!",
+        resp2_guestVoice: "snd_g_203.mp3",
+        resp3_kingText: "От каких бед способен уберечь этот резной изгиб, лесник?",
+        resp3_kingVoice: "snd_k_203.mp3",
+        resp3_guestText: "Он укажет путь во тьме и никогда не сломится в бурю, Государь.",
+        resp3_guestVoice: "snd_g_204.mp3"
+      },
+      {
+        name: "Старейшина Обители",
+        img: 'фото3.png',
+        gift: "+1 Заговоренное зерно",
+        introText: "О благочестивый король, преподношу вам благословенный мешочек зерна от наших обителей.",
+        introVoice: "snd_g_301.mp3",
+        resp1_kingText: "Молитвы и труды старейшин — главная опора нашей державы.",
+        resp1_kingVoice: "snd_k_301.mp3",
+        resp1_guestText: "Да укрепят боги твою державу и пошлют богатство этим землям!",
+        resp1_guestVoice: "snd_g_302.mp3",
+        resp2_kingText: "Я глубоко тронут вашим визитом. Передай обители мою искреннюю благодарность.",
+        resp2_kingVoice: "snd_k_302.mp3",
+        resp2_guestText: "Твоя скромность и светлое сердце воспеты в наших ежедневных молитвах.",
+        resp2_guestVoice: "snd_g_303.mp3",
+        resp3_kingText: "Какое благословение несут эти золотые зерна нашему народу?",
+        resp3_kingVoice: "snd_k_303.mp3",
+        resp3_guestText: "Посеяв их, ваши поля не узнают засухи и мора целый век, Сир.",
+        resp3_guestVoice: "snd_g_304.mp3"
+      },
+      {
+        name: "Придворный Портной",
+        img: 'фото2.png',
+        gift: "+1 Шелковый шарф",
+        introText: "Ваше Величество! Этот мягчайший шёлковый шарф согреет ваши плечи в замке!",
+        introVoice: "snd_g_401.mp3",
+        resp1_kingText: "Изысканное мастерство. Твои труды достойно украшают королевский двор.",
+        resp1_kingVoice: "snd_k_401.mp3",
+resp1_guestText: "Служить лучшему королю — высшая награда для мастера!",
+        resp1_guestVoice: "snd_g_402.mp3",
+        resp2_kingText: "Благодарю за тепло и заботу, мастер. В нем действительно очень уютно.",
+        resp2_kingVoice: "snd_k_402.mp3",
+        resp2_guestText: "Ваша улыбка — лучшая похвала моей трехмесячной работе!",
+        resp2_guestVoice: "snd_g_403.mp3",
+        resp3_kingText: "Из какового же шелка соткано это мягкое деяние?",
+        resp3_kingVoice: "snd_k_403.mp3",
+        resp3_guestText: "Чистейший горный шелк, Государь! Самые умелые ткачи не спали ради вас.",
+        resp3_guestVoice: "snd_g_404.mp3"
+      },
+      {
+        name: "Посланница Садов",
+        img: 'фото9.png',
+        gift: "+1 Цветочная корона",
+        introText: "Мой господин, пышная корона из горных цветов сплетена ради вашего праздника!",
+        introVoice: "snd_g_501.mp3",
+        resp1_kingText: "Пусть этот аромат напоминает всем о цветущем величии нашего царства!",
+        resp1_kingVoice: "snd_k_501.mp3",
+        resp1_guestText: "Процветай, наше великое королевство, под управлением мудрого Владыки!",
+        resp1_guestVoice: "snd_g_502.mp3",
+        resp2_kingText: "Прекрасный подарок! Твой букет приносит настоящую весну в этот зал.",
+        resp2_kingVoice: "snd_k_502.mp3",
+        resp2_guestText: "Я счастлива видеть, как расцветает ваша царская улыбка!",
+        resp2_guestVoice: "snd_g_503.mp3",
+        resp3_kingText: "Как долго эти лепестки смогут сохранять свою свежесть?",
+        resp3_kingVoice: "snd_k_503.mp3",
+        resp3_guestText: "Они окроплены водой из вечного источника и не увянут до следующего праздника!",
+        resp3_guestVoice: "snd_g_504.mp3"
+      },
+      {
+        name: "Придворный Астролог",
+        img: 'фото5.png',
+        gift: "+1 Звездный свиток",
+        introText: "Звезды благоволят вам! Я составил гороскоп процветания на весь следующий год правления.",
+        introVoice: "snd_g_601.mp3",
+        resp1_kingText: "Знамения небес подкрепят силу нашего государства.",
+        resp1_kingVoice: "snd_k_601.mp3",
+        resp1_guestText: "Небо преклоняется перед вашей твердой волей, Ваше Величество!",
+        resp1_guestVoice: "snd_g_602.mp3",
+        resp2_kingText: "Спасибо за твои труды и бессонные ночи у телескопа, мой друг.",
+        resp2_kingVoice: "snd_k_602.mp3",
+        resp2_guestText: "Смотреть за вашей мудростью приятнее, чем наблюдать за парадом планет!",
+        resp2_guestVoice: "snd_g_603.mp3",
+        resp3_kingText: "Что же сулят созвездия нашим землям в ближайшие месяцы?",
+        resp3_kingVoice: "snd_k_603.mp3",
+        resp3_guestText: "Лишь изобилие, мир и полные закрома спелых апельсинов!",
+        resp3_guestVoice: "snd_g_604.mp3"
+      },
+      {
+        name: "Юный Музыкант",
+        img: 'фото6.png',
+        gift: "+1 Золотая лютня",
+        introText: "Ваше Высочество, я написал праздничную оду в честь вашего дня рождения!",
+        introVoice: "snd_g_701.mp3",
+        resp1_kingText: "Твоя музыка прославит наш трон далеко за пределами этих гор.",
+        resp1_kingVoice: "snd_k_701.mp3",
+        resp1_guestText: "Я спою о ваших подвигах каждому встречному путешественнику!",
+        resp1_guestVoice: "snd_g_702.mp3",
+        resp2_kingText: "У тебя замечательный слух и доброе сердце. Сыграй для нас на пиру!",
+        resp2_kingVoice: "snd_k_702.mp3",
+        resp2_guestText: "Это лучшая похвала, о которой только мог мечтать юный музыкант!",
+        resp2_guestVoice: "snd_g_703.mp3",
+        resp3_kingText: "Какая мелодия вдохновила тебя на создание этих строк?",
+        resp3_kingVoice: "snd_k_703.mp3",
+        resp3_guestText: "Шелест дубрав и спокойный шум реки нашего любимого царства, Сир!",
+        resp3_guestVoice: "snd_g_704.mp3"
+      },
+      {
+        name: "Старый Воевода",
+img: 'фото7.png',
+        gift: "+1 Древний щит",
+        introText: "Мой Король! Этот закаленный щит верных стражей защитит вас от любых невзгод!",
+        introVoice: "snd_g_801.mp3",
+        resp1_kingText: "С такими защитниками рубежи нашего государства непреодолимы.",
+        resp1_kingVoice: "snd_k_801.mp3",
+        resp1_guestText: "Пока я жив, ни одна тень не упадет на ваш золотой трон!",
+        resp1_guestVoice: "snd_g_802.mp3",
+        resp2_kingText: "Отдохни сегодня, старый друг. Твоя верная служба бесценна для меня.",
+        resp2_kingVoice: "snd_k_802.mp3",
+        resp2_guestText: "Для меня честь — поднимать кубок за ваше здоровье, Государь!",
+        resp2_guestVoice: "snd_g_803.mp3",
+        resp3_kingText: "Сколько битв выдержал этот крепкий щит за прошедшие годы?",
+        resp3_kingVoice: "snd_k_803.mp3",
+        resp3_guestText: "Сотни, Сир! Но на нем нет ни единой трещины, как и в нашей верности!",
+        resp3_guestVoice: "snd_g_804.mp3"
+      }
+    ];
+
+    function startSequence(speaker, customName, items, callback) {
+      setSpeaker(speaker, customName);
+      currentSequence = items;
+      seqIndex = 0;
+      onSequenceEnd = callback;
+      choicesBox.innerHTML = "";
+      nextLine();
+    }
+
+    function nextLine() {
+      clickPrompt.style.opacity = '0';
+      if (seqIndex < currentSequence.length) {
+        var item = currentSequence[seqIndex];
+        seqIndex++;
+        playVoice(item.voice);
+        typeText(item.text, function() {
+          clickPrompt.style.opacity = '1';
+        });
+      } else if (onSequenceEnd) {
+        onSequenceEnd();
+      }
+    }
+
+    function handleDialogueClick() {
+      if (isTyping) return;
+      if (seqIndex <= currentSequence.length) {
+        nextLine();
+      }
+    }
+
+    function typeText(text, callback) {
+      isTyping = true;
+      dialogueText.innerHTML = "";
+      let i = 0;
+      var timer = setInterval(function() {
+        if (i < text.length) {
+          dialogueText.innerHTML += text.charAt(i);
+          i++;
+        } else {
+          clearInterval(timer);
+          isTyping = false;
+          if (callback) callback();
+        }
+      }, 22);
+    }
+
+    function showAudienceStep() {
+      if (step < scripts.length) {
+        var currentGuest = scripts[step];
+        activeGuestImg.src = currentGuest.img;
+        capyRightBox.style.display = "flex";
+        
+        startSequence("guest", currentGuest.name, [
+          { text: currentGuest.introText, voice: currentGuest.introVoice }
+        ], function() {
+          clickPrompt.style.opacity = '0';
+          choicesBox.innerHTML = 
+            '<button class="btn" onclick="selectReaction(1)">«Ответить с величием и достоинством»</button>' +
+            '<button class="btn" onclick="selectReaction(2)">«Принять подарок с душевным теплом»</button>' +
+            '<button class="btn btn-secondary" onclick="selectReaction(3)">«Задать мудрый вопрос»</button>';
+        });
+      } else {
+        document.getElementById('dialogue-container').style.display = 'none';
+        capyRightBox.style.display = 'none';
+        capyLeftBox.className = "char-active";
+        triggerFinale();
+      }
+    }
+
+    function selectReaction(type) {
+      choicesBox.innerHTML = "";
+      var currentGuest = scripts[step];
+      
+      var kText = currentGuest['resp' + type + '_kingText'];
+      var kVoice = currentGuest['resp' + type + '_kingVoice'];
+      var gText = currentGuest['resp' + type + '_guestText'];
+      var gVoice = currentGuest['resp' + type + '_guestVoice'];
+
+      startSequence("king", "", [
+        { text: kText, voice: kVoice }
+      ], function() {
+        startSequence("guest", currentGuest.name, [
+          { text: gText, voice: gVoice }
+        ], function() {
+          showGiftEffect(currentGuest.gift);
+          addGuestToBackground(currentGuest.img);
+          step++;
+          setTimeout(showAudienceStep, 1000);
+        });
+      });
+    }
+function showGiftEffect(giftText) {
+      let p = document.getElementById('gift-popup');
+      p.innerText = giftText;
+      p.style.opacity = '1';
+      p.style.transform = 'translateY(0px)';
+      setTimeout(() => { 
+        p.style.opacity = '0'; 
+        p.style.transform = 'translateY(10px)';
+      }, 1800);
+    }
+
+    function addGuestToBackground(imgSrc) {
+      let guest = document.createElement('img');
+      guest.src = imgSrc;
+      guest.className = 'guest-back';
+      guest.style.left = (3 + (step * 9.5)) + '%';
+      document.getElementById('guests-backstage').appendChild(guest);
+    }
+
+    /* ФИНАЛ: Торжественные клики, смешивание 15 аудиофайлов и выведение 15 капибар */
+    function triggerFinale() {
+      // Перемешиваем массив из 15 спрайтов (Алгоритм Фишера-Йетса)
+      let shuffledSprites = [...allSprites];
+      for (let i = shuffledSprites.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [shuffledSprites[i], shuffledSprites[j]] = [shuffledSprites[j], shuffledSprites[i]];
+      }
+
+      // Очищаем задник и выводим ровно 15 УНИКАЛЬНЫХ капибар
+      document.getElementById('guests-backstage').innerHTML = "";
+      for(let i = 0; i < 15; i++) {
+        let guest = document.createElement('img');
+        guest.src = shuffledSprites[i];
+        guest.className = 'guest-back';
+        guest.style.left = (1 + i * 6.3) + '%';
+        guest.style.zIndex = Math.floor(Math.random() * 5) + 1;
+        document.getElementById('guests-backstage').appendChild(guest);
+      }
+
+      var shoutIndex = 0;
+      let interval = setInterval(() => {
+        if (shoutIndex < shoutsData.length) {
+          var currentShout = shoutsData[shoutIndex];
+          
+          let bubble = document.createElement('div');
+          bubble.className = 'speech-bubble';
+          bubble.innerText = currentShout.text;
+          bubble.style.left = (5 + Math.random() * 75) + '%';
+          bubble.style.bottom = (15 + Math.random() * 35) + 'vh';
+          gameContainer.appendChild(bubble);
+          
+          // Проигрываем уникальный звук без остановки предыдущего (аудио-наложение)
+          playShoutSound(currentShout.sound);
+
+          setTimeout(() => {
+            bubble.style.opacity = '1';
+            bubble.style.transform = 'translateY(0px)';
+          }, 50); 
+
+          shoutIndex++;
+        }
+      }, 300);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        gameContainer.style.filter = "blur(12px) brightness(0.6)";
+        document.getElementById('final-text').style.opacity = "1";
+        
+        setTimeout(() => {
+          let fade = setInterval(() => {
+            if (music.volume > 0.02) {
+              music.volume -= 0.02;
+            } else { 
+              clearInterval(fade); 
+              music.pause(); 
+            }
+          }, 200);
+
+          gameContainer.style.opacity = "0";
+          document.querySelectorAll('.speech-bubble').forEach(b => b.style.opacity = '0');
+          
+          setTimeout(() => {
+            document.getElementById('final-text').style.opacity = "0";
+            fadeOverlay.classList.add('active');
+            setTimeout(function() {
+              document.body.innerHTML = '<div style="color: #d4af37; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: Cormorant Garamond, serif; font-size: 2.5rem; text-align: center; padding: 20px;"><h1>Конец Правления</h1><p style="font-size: 1.5rem; color: #a38f6c; margin-top: 20px;">Зал затих, но ваша мудрость останется в легендах.</p><button onclick="location.reload()" style="margin-top: 40px; padding: 12px 30px; background: #241a04; border: 2px solid #d4af37; color: #fff8d6; cursor: pointer; font-family: inherit; font-size: 1.3rem; border-radius: 5px;">Пройти прием заново</button></div>';
+            }, 2000);
+          }, 3000);
+        }, 5000);
+      }, 6500);
+    }
+  </script>
+</body>
+</html>
